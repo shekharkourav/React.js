@@ -1,3 +1,13 @@
 body{
    background-color: #f48d34;
 }
+.card{
+    background-color: #17a985;
+    width: 300px;
+    height: 200px;
+    border-radius: 10px;
+    box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
