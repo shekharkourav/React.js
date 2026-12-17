@@ -1,9 +1,15 @@
-const Card = () => {
+import React from 'react'
+
+const Card = (props) => {
+
     return (
-        <>
-            <div className="card">Card Content</div>
-        </>
-    );
+        <div className="card">
+            <img src={props.img} alt='Profile Image'/>
+            <h1>{props.user},{props.age}</h1>
+            <p>Lorem ipsum dolor sit amet consectetur adipisicing elit.</p>
+            <button>View Profile</button>
+        </div>
+    )
 }
 
-export default Card;
+export default Card
