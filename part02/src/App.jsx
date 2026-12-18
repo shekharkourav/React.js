@@ -1,12 +1,10 @@
 
 
-function App() {
+const App=()=> {
   return (
-    
-        <p className="text-3xl font-bold underline text-purple-500">
-          jai shree ram
-        </p>
-     
+    <div className="app">
+      <h1>Hello, Vite!</h1>
+    </div>
   );
 }
 
