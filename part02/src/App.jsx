@@ -3,7 +3,7 @@
 function App() {
   return (
     
-        <p style={{ color: "white" }}>
+        <p className="text-3xl font-bold underline text-purple-500">
           jai shree ram
         </p>
      
