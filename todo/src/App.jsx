@@ -1,31 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import FilterBar from "./components/FilterBar";
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import TodoFooter from "./components/TodoFooter";
 import TodoForm from "./components/TodoForm";
 import TodoList from "./components/TodoList";
+import {
+  addTodo,
+  clearCompleted,
+  clearLastDeleted,
+  cyclePriority,
+  deleteTodo,
+  editTodo,
+  setFilter,
+  toggleTheme,
+  toggleTodo,
+  undoDelete,
+} from "./store/todoSlice";
 
-function getInitialTheme() {
-  const saved = localStorage.getItem("todo-theme");
-  if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
-}
-
-const PRIORITIES = ["normal", "high", "low"];
 const PRIORITY_ORDER = { high: 0, normal: 1, low: 2 };
 
 function App() {
-  const [todos, setTodos] = useState([
-    { id: 1, text: "Learn React basics", completed: true, priority: "normal" },
-    { id: 2, text: "Build a simple Todo app", completed: false, priority: "high" },
-  ]);
-  const [filter, setFilter] = useState("active");
-  const [theme, setTheme] = useState(getInitialTheme);
-  const [lastDeleted, setLastDeleted] = useState(null);
-  const undoTimerRef = useRef(null);
+  const dispatch = useDispatch();
+  const { todos, filter, theme, lastDeleted } = useSelector(
+    (state) => state.todo
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -33,77 +33,12 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    return () => {
-      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    };
-  }, []);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "light" ? "dark" : "light"));
-  };
-
-  const handleAddTodo = (text) => {
-    setTodos((prev) => [
-      ...prev,
-      { id: Date.now(), text, completed: false, priority: "normal" },
-    ]);
-  };
-
-  const handleToggleTodo = (id) => {
-    setTodos((prev) =>
-      prev.map((todo) =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-      )
-    );
-  };
-
-  const handleEditTodo = (id, newText) => {
-    setTodos((prev) =>
-      prev.map((todo) => (todo.id === id ? { ...todo, text: newText } : todo))
-    );
-  };
-
-  const handleCyclePriority = (id) => {
-    setTodos((prev) =>
-      prev.map((todo) => {
-        if (todo.id !== id) return todo;
-        const current = todo.priority ?? "normal";
-        const next =
-          PRIORITIES[(PRIORITIES.indexOf(current) + 1) % PRIORITIES.length];
-        return { ...todo, priority: next };
-      })
-    );
-  };
-
-  const handleDeleteTodo = (id) => {
-    const index = todos.findIndex((todo) => todo.id === id);
-    if (index === -1) return;
-    const removed = todos[index];
-
-    setTodos((prev) => prev.filter((todo) => todo.id !== id));
-    setLastDeleted({ todo: removed, index });
-
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    undoTimerRef.current = setTimeout(() => {
-      setLastDeleted(null);
+    if (!lastDeleted) return undefined;
+    const timer = setTimeout(() => {
+      dispatch(clearLastDeleted());
     }, 4500);
-  };
-
-  const handleUndoDelete = () => {
-    if (!lastDeleted) return;
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-
-    setTodos((prev) => {
-      const next = [...prev];
-      next.splice(Math.min(lastDeleted.index, next.length), 0, lastDeleted.todo);
-      return next;
-    });
-    setLastDeleted(null);
-  };
-
-  const handleClearCompleted = () => {
-    setTodos((prev) => prev.filter((todo) => !todo.completed));
-  };
+    return () => clearTimeout(timer);
+  }, [lastDeleted, dispatch]);
 
   const filteredTodos = todos
     .filter((todo) => (filter === "completed" ? todo.completed : !todo.completed))
@@ -126,7 +61,7 @@ function App() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <Navbar theme={theme} onToggleTheme={toggleTheme} />
+      <Navbar theme={theme} onToggleTheme={() => dispatch(toggleTheme())} />
 
       <main className="flex min-h-0 flex-1 items-center justify-center p-3.5 sm:px-4 sm:py-6">
         <section className="flex max-h-full w-full max-w-[520px] flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[var(--shadow)] transition-colors duration-250 sm:rounded-[20px] sm:p-7">
@@ -163,27 +98,27 @@ function App() {
             </div>
           </header>
 
-          <TodoForm onAddTodo={handleAddTodo} />
+          <TodoForm onAddTodo={(text) => dispatch(addTodo(text))} />
 
           <FilterBar
             filter={filter}
             counts={filterCounts}
-            onFilterChange={setFilter}
+            onFilterChange={(nextFilter) => dispatch(setFilter(nextFilter))}
           />
 
           <TodoList
             todos={filteredTodos}
             filter={filter}
-            onToggleTodo={handleToggleTodo}
-            onEditTodo={handleEditTodo}
-            onCyclePriority={handleCyclePriority}
-            onDeleteTodo={handleDeleteTodo}
+            onToggleTodo={(id) => dispatch(toggleTodo(id))}
+            onEditTodo={(id, text) => dispatch(editTodo({ id, text }))}
+            onCyclePriority={(id) => dispatch(cyclePriority(id))}
+            onDeleteTodo={(id) => dispatch(deleteTodo(id))}
           />
 
           <TodoFooter
             remainingCount={remainingCount}
             hasCompleted={hasCompleted}
-            onClearCompleted={handleClearCompleted}
+            onClearCompleted={() => dispatch(clearCompleted())}
           />
 
           {lastDeleted && (
@@ -198,7 +133,7 @@ function App() {
               <button
                 type="button"
                 className="shrink-0 cursor-pointer rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[0.8rem] font-semibold text-white transition-all duration-150 hover:bg-[var(--accent-hover)] active:scale-95 focus-visible:outline-none focus-visible:shadow-[var(--focus-ring)]"
-                onClick={handleUndoDelete}
+                onClick={() => dispatch(undoDelete())}
               >
                 Undo
               </button>
