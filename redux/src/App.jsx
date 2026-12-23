@@ -1,9 +1,23 @@
+import { Route, Routes } from 'react-router-dom'
+import HomePage from './pages/HomePage'
+import CollectionPage from './pages/CollectionPage'
+import Navbar from './components/Navbar'
+import { ToastContainer } from 'react-toastify';
+  
+const App = () => {
+  return (
+    <div className="min-h-screen text-white w-full bg-gray-950">
 
-const App=()=>{
-   return (
-     <div className="h-screen flex items-center justify-center bg-gray-100">
-       <h1 className='text-6xl font-bold font-sans text-blue-500'>Hello, World!</h1>
-     </div>
-   )
+      <Navbar />
+      <Routes>
+        <Route path='/' element={<HomePage />} />
+        <Route path='/collection' element={<CollectionPage />} />
+      </Routes>
+
+      <ToastContainer />
+
+    </div>
+  )
 }
-export default App;
+
+export default App
